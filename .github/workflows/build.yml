@@ -2,9 +2,9 @@ name: Build Firmware
 
 on:
   workflow_dispatch:
-#  push:
-#    branches:
-#      - main
+  push:
+    branches:
+      - moes-dimmers-stage2
 #  pull_request:
 #    branches:
 #      - main
