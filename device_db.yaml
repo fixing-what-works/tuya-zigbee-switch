@@ -6594,3 +6594,33 @@ SWITCH_NOVADIGITAL_TPZ2:
   info: "Relays behind Tuya secondary MCU over UART B1/B7 @9600. DP 0x18/0x19 = state_l1/state_l2."
   threads: https://github.com/romasku/tuya-zigbee-switch/issues/369
   store: null
+
+DIMMER_MOES_STAR_RING_1G:
+  human_name: Moes Star Ring 1-gang dimmer
+  category: switch
+  power: mains
+  neutral: required
+  output: triac
+  device_type: router
+  stock_model_name: TS0601
+  stock_manufacturer_name: _TZE204_hlx9tnzb
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0601_dimmer_1_gang_1
+  override_z2m_device: null
+  tuya_module: ZT2S_real
+  mcu_family: Telink
+  mcu: TLSR8258
+  # Bench-verified 2026-12-06 (SWQ-XH-03TB REV:1.1, ZT2S, MCU 3.0.10):
+  # Standard Tuya 1-gang dimmer DPs (1..6, power-on 14, indicator 21) on default B1/B7 UART.
+  config_str: hlx9tnzb;Moes-SR-Dim1;DM1;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47122
+  build: yes
+  status: in_progress
+  info: Dimming by secondary MCU over UART. Reconfigure in Z2M after OTA from stock.
+  threads: https://github.com/romasku/tuya-zigbee-switch/pull/558
+  store: null
