@@ -185,7 +185,7 @@ static void dimmer_write_onoff(zigbee_dimmer_cluster *cluster, uint8_t on) {
                                 &value, sizeof(value));
 }
 
-#define DIMMER_TURN_ON_LEVEL_DELAY_MS    500
+#define DIMMER_TURN_ON_LEVEL_DELAY_MS    1500
 
 static void dimmer_cancel_deferred_level(zigbee_dimmer_cluster *cluster) {
     cluster->deferred_level_pending = 0;
