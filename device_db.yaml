@@ -6612,7 +6612,7 @@ DIMMER_MOES_STAR_RING_1G:
   mcu: TLSR8258
   # Bench-verified 2026-12-06 (SWQ-XH-03TB REV:1.1, ZT2S, MCU 3.0.10):
   # Standard Tuya 1-gang dimmer DPs (1..6, power-on 14, indicator 21) on default B1/B7 UART.
-  config_str: hlx9tnzb;Moes-SR-Dim1;DM1;M;
+  config_str: hlx9tnzb;Moes-SR-Dim1;Y9600;DM1;M;
   alt_config_str: null
   old_manufacturer_names: null
   old_zb_models: null

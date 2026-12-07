@@ -1,4 +1,5 @@
 #include "zigbee/tuya_secondary_mcu.h"
+#include "zigbee/tuya_mcu_app.h"
 #include "hal/printf_selector.h"
 #include "hal/tasks.h"
 #include "hal/timer.h"
@@ -88,6 +89,9 @@ static int send_frame(uint8_t cmd, uint16_t seq, uint8_t dpid, uint8_t dp_type,
     int ok = uart_send(buf, idx) == 0;
     if (!ok) {
         return -1;
+    }
+    if (cmd == TUYA_MCU_CMD_WRITE) {
+        tuya_mcu_app_debug_hex("TX:", buf, idx);
     }
     return 0;
 }
@@ -399,6 +403,7 @@ void tuya_secondary_mcu_poll(void) {
         }
         g_rx_len     = (uint16_t)(g_rx_len + read_len);
         g_rx_last_ms = hal_millis();
+        tuya_mcu_app_debug_hex("RX:", g_rx + g_rx_len - read_len, read_len);
     }
     rx_process();
 }

@@ -31,4 +31,7 @@ uint8_t tuya_mcu_app_register_attrs(hal_zigbee_attribute *table, uint8_t start_i
 uint8_t tuya_mcu_power_on_from_startup(uint8_t startup_mode);
 uint8_t tuya_mcu_startup_from_power_on(uint8_t power_on);
 
+/** Temporary debug helper: publish UART TX/RX hex trace into mcu_version. */
+void tuya_mcu_app_debug_hex(const char *tag, const uint8_t *buf, uint16_t len);
+
 #endif
