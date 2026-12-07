@@ -19,30 +19,8 @@ static bool g_in_use = false;
  * (0x40 = 1.0.0). Empty until the MCU has answered. */
 static struct {
     uint8_t len;
-    char    text[63]; /* "3.3.15" or temporary UART hex debug string */
+    char    text[7]; /* "3.3.15" */
 } g_mcu_version;
-
-void tuya_mcu_app_debug_hex(const char *tag, const uint8_t *buf, uint16_t len) {
-    static const char hex[]   = "0123456789ABCDEF";
-    uint8_t           n       = 0;
-    uint8_t           max_len = (uint8_t)sizeof(g_mcu_version.text);
-
-    if (tag != NULL) {
-        while (*tag != '\0' && n < max_len) {
-            g_mcu_version.text[n++] = *tag++;
-        }
-    }
-    if (buf != NULL) {
-        for (uint16_t i = 0; i < len && (uint16_t)n + 2 <= max_len; i++) {
-            g_mcu_version.text[n++] = hex[(buf[i] >> 4) & 0x0F];
-            g_mcu_version.text[n++] = hex[buf[i] & 0x0F];
-        }
-    }
-    g_mcu_version.len = n;
-    hal_zigbee_send_report_attr(endpoints[0].endpoint, ZCL_CLUSTER_BASIC,
-                                ZCL_ATTR_BASIC_MCU_VERSION, ZCL_DATA_TYPE_CHAR_STR,
-                                &g_mcu_version, (uint8_t)(n + 1));
-}
 
 static void mcu_version_store(uint8_t packed) {
     uint8_t patch = packed & 0x0F;

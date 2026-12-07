@@ -198,7 +198,9 @@ static void dimmer_turn_on(zigbee_dimmer_cluster *cluster) {
 }
 
 static void dimmer_turn_on_at(zigbee_dimmer_cluster *cluster, uint8_t level) {
-    dimmer_turn_on(cluster);
+    if (!cluster->on) {
+        dimmer_turn_on(cluster);
+    }
     dimmer_set_current_level(cluster, level);
     dimmer_write_level(cluster, level);
 }
