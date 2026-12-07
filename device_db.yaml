@@ -6606,7 +6606,7 @@ DIMMER_MOES_STAR_RING_1G:
   stock_manufacturer_name: _TZE204_hlx9tnzb
   stock_converter_manufacturer: Tuya
   stock_converter_model: TS0601_dimmer_1_gang_1
-  override_z2m_device: null
+  override_z2m_device: ZS-SR-EUD-1
   tuya_module: ZT2S_real
   mcu_family: Telink
   mcu: TLSR8258
