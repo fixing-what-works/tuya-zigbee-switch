@@ -1,4 +1,5 @@
 #include "zigbee/dimmer_cluster.h"
+#include "hal/timer.h"
 #include "zigbee/cluster_common.h"
 #include "zigbee/consts.h"
 #include "zigbee/tuya_mcu_app.h"
@@ -184,32 +185,33 @@ static void dimmer_write_onoff(zigbee_dimmer_cluster *cluster, uint8_t on) {
                                 &value, sizeof(value));
 }
 
-#define DIMMER_TURN_ON_LEVEL_DELAY_MS    2000
+#define DIMMER_TURN_ON_LEVEL_DELAY_MS    500
 
 static void dimmer_cancel_deferred_level(zigbee_dimmer_cluster *cluster) {
     cluster->deferred_level_pending = 0;
-    hal_tasks_unschedule(&cluster->deferred_level_task);
-}
-
-static void dimmer_deferred_level_done(void *arg) {
-    zigbee_dimmer_cluster *cluster = (zigbee_dimmer_cluster *)arg;
-
-    if (cluster == NULL || !cluster->deferred_level_pending)
-        return;
-
-    cluster->deferred_level_pending = 0;
-    if (!cluster->on)
-        return;
-
-    dimmer_write_level(cluster, cluster->deferred_level);
-    dimmer_notify_level(cluster);
 }
 
 static void dimmer_schedule_deferred_level(zigbee_dimmer_cluster *cluster, uint8_t level) {
     cluster->deferred_level         = level;
+    cluster->deferred_level_due_ms  = hal_millis() + DIMMER_TURN_ON_LEVEL_DELAY_MS;
     cluster->deferred_level_pending = 1;
-    hal_tasks_unschedule(&cluster->deferred_level_task);
-    hal_tasks_schedule(&cluster->deferred_level_task, DIMMER_TURN_ON_LEVEL_DELAY_MS);
+}
+
+void dimmer_cluster_poll(void) {
+    uint32_t now = hal_millis();
+
+    for (int i = 0; i < DIMMER_MAX_ENDPOINTS; i++) {
+        zigbee_dimmer_cluster *cluster = dimmer_cluster_by_endpoint[i];
+        if (cluster == NULL || !cluster->deferred_level_pending)
+            continue;
+
+        if ((int32_t)(now - cluster->deferred_level_due_ms) >= 0) {
+            cluster->deferred_level_pending = 0;
+            if (cluster->on) {
+                dimmer_write_level(cluster, cluster->deferred_level);
+            }
+        }
+    }
 }
 
 static void dimmer_stop_move(zigbee_dimmer_cluster *cluster) {
@@ -547,10 +549,8 @@ void dimmer_cluster_add_to_endpoint(zigbee_dimmer_cluster *cluster,
     cluster->holdoff_task.handler = dimmer_holdoff_done;
     cluster->holdoff_task.arg     = cluster;
     hal_tasks_init(&cluster->holdoff_task);
-    cluster->deferred_level_task.handler = dimmer_deferred_level_done;
-    cluster->deferred_level_task.arg     = cluster;
-    hal_tasks_init(&cluster->deferred_level_task);
     cluster->deferred_level_pending = 0;
+    cluster->deferred_level_due_ms  = 0;
     cluster->level_holdoff          = 0;
     cluster->has_held_report = 0;
     cluster->mcu_min         = 0;

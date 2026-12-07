@@ -6,6 +6,7 @@
 #include "hal/uart.h"
 #include "hal/zigbee.h"
 #include "zigbee/consts.h"
+#include "zigbee/dimmer_cluster.h"
 #include "zigbee/dp_attr.h"
 #include "zigbee/tuya_dp_relay.h"
 #include "zigbee/tuya_secondary_mcu.h"
@@ -222,5 +223,6 @@ void tuya_mcu_app_init(void) {
 void tuya_mcu_app_task(void) {
     if (g_in_use) {
         tuya_secondary_mcu_poll();
+        dimmer_cluster_poll();
     }
 }
