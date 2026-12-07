@@ -100,12 +100,20 @@ uint8_t tuya_mcu_startup_from_power_on(uint8_t power_on) {
 static uint8_t    g_contact = CONTACT_NONE;
 static hal_task_t g_contact_timer;
 
+static uint8_t network_status(void) {
+    return hal_zigbee_get_network_status() == HAL_ZIGBEE_NETWORK_JOINED
+           ? TUYA_MCU_NETWORK_CONNECTED
+           : TUYA_MCU_NETWORK_NOT_CONNECTED;
+}
+
 static void first_contact(uint8_t source) {
     if (g_contact == CONTACT_MCU || (source == CONTACT_TIMER && g_contact != CONTACT_NONE)) {
         return;
     }
     g_contact = source;
     tuya_dp_apply_inits();
+    uint8_t status = network_status();
+    tuya_secondary_mcu_queue_cmd(TUYA_MCU_CMD_NETWORK_STATUS, &status, 1);
     tuya_secondary_mcu_queue_cmd(TUYA_MCU_CMD_MCU_VERSION, NULL, 0);
 
     /* Dimmers keep min/max/switch type/power-on in the MCU: the dump is the
@@ -126,12 +134,6 @@ static void first_contact_timer(void *arg) {
  * reset. */
 static bool mcu_keys_are_the_ui(void) {
     return tuya_dp_relay_count() > 0 || dp_attrs_cnt > 0;
-}
-
-static uint8_t network_status(void) {
-    return hal_zigbee_get_network_status() == HAL_ZIGBEE_NETWORK_JOINED
-           ? TUYA_MCU_NETWORK_CONNECTED
-           : TUYA_MCU_NETWORK_NOT_CONNECTED;
 }
 
 static void on_mcu_command(uint8_t cmd, uint16_t seq, const uint8_t *data, uint16_t data_len) {
