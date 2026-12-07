@@ -184,6 +184,33 @@ static void dimmer_write_onoff(zigbee_dimmer_cluster *cluster, uint8_t on) {
                                 &value, sizeof(value));
 }
 
+#define DIMMER_TURN_ON_LEVEL_DELAY_MS    400
+
+static void dimmer_cancel_deferred_level(zigbee_dimmer_cluster *cluster) {
+    cluster->deferred_level_pending = 0;
+    hal_tasks_unschedule(&cluster->deferred_level_task);
+}
+
+static void dimmer_deferred_level_done(void *arg) {
+    zigbee_dimmer_cluster *cluster = (zigbee_dimmer_cluster *)arg;
+
+    if (cluster == NULL || !cluster->deferred_level_pending)
+        return;
+
+    cluster->deferred_level_pending = 0;
+    if (!cluster->on)
+        return;
+
+    dimmer_write_level(cluster, cluster->deferred_level);
+}
+
+static void dimmer_schedule_deferred_level(zigbee_dimmer_cluster *cluster, uint8_t level) {
+    cluster->deferred_level         = level;
+    cluster->deferred_level_pending = 1;
+    hal_tasks_unschedule(&cluster->deferred_level_task);
+    hal_tasks_schedule(&cluster->deferred_level_task, DIMMER_TURN_ON_LEVEL_DELAY_MS);
+}
+
 static void dimmer_stop_move(zigbee_dimmer_cluster *cluster) {
     cluster->move_active = 0;
     hal_tasks_unschedule(&cluster->ramp_task);
@@ -200,9 +227,14 @@ static void dimmer_turn_on(zigbee_dimmer_cluster *cluster) {
 static void dimmer_turn_on_at(zigbee_dimmer_cluster *cluster, uint8_t level) {
     if (!cluster->on) {
         dimmer_turn_on(cluster);
+        dimmer_set_current_level(cluster, level);
+        dimmer_start_holdoff(cluster);
+        dimmer_schedule_deferred_level(cluster, level);
+    } else {
+        dimmer_cancel_deferred_level(cluster);
+        dimmer_set_current_level(cluster, level);
+        dimmer_write_level(cluster, level);
     }
-    dimmer_set_current_level(cluster, level);
-    dimmer_write_level(cluster, level);
 }
 
 static uint8_t dimmer_on_level_set(const zigbee_dimmer_cluster *cluster) {
@@ -218,6 +250,7 @@ static void dimmer_turn_on_default(zigbee_dimmer_cluster *cluster) {
 }
 
 static void dimmer_turn_off(zigbee_dimmer_cluster *cluster) {
+    dimmer_cancel_deferred_level(cluster);
     dimmer_stop_move(cluster);
     dimmer_write_onoff(cluster, 0);
     dimmer_set_on(cluster, 0);
@@ -229,6 +262,7 @@ static void dimmer_change_level(zigbee_dimmer_cluster *cluster, uint8_t level) {
     if (!cluster->on)
         return;
 
+    dimmer_cancel_deferred_level(cluster);
     dimmer_set_current_level(cluster, level);
     dimmer_write_level(cluster, level);
 }
@@ -437,7 +471,8 @@ static void dimmer_cluster_on_dp_report(uint8_t dpid, uint8_t dp_type,
              * turns towards this one instead. */
             if (switched_on && dimmer_on_level_set(cluster)) {
                 dimmer_set_current_level(cluster, cluster->on_level);
-                dimmer_write_level(cluster, cluster->on_level);
+                dimmer_start_holdoff(cluster);
+                dimmer_schedule_deferred_level(cluster, cluster->on_level);
             }
         } else if (dp_type == TUYA_DP_TYPE_VALUE && dpid == cluster->level_dpid) {
             if (cluster->move_active || cluster->level_holdoff) {
@@ -511,7 +546,11 @@ void dimmer_cluster_add_to_endpoint(zigbee_dimmer_cluster *cluster,
     cluster->holdoff_task.handler = dimmer_holdoff_done;
     cluster->holdoff_task.arg     = cluster;
     hal_tasks_init(&cluster->holdoff_task);
-    cluster->level_holdoff   = 0;
+    cluster->deferred_level_task.handler = dimmer_deferred_level_done;
+    cluster->deferred_level_task.arg     = cluster;
+    hal_tasks_init(&cluster->deferred_level_task);
+    cluster->deferred_level_pending = 0;
+    cluster->level_holdoff          = 0;
     cluster->has_held_report = 0;
     cluster->mcu_min         = 0;
     cluster->mcu_max         = 0;
