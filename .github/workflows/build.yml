@@ -42,11 +42,12 @@ jobs:
         source .venv/bin/activate
         make tools/clean_z2m_index
 
-    - name: Build DIMMER_MOES_STAR_RING_1G (router)
+    - name: Build DIMMER_MOES_STAR_RING_1G and 2G (router)
       run: |
         source .venv/bin/activate
         BOARD=DIMMER_MOES_STAR_RING_1G DEVICE_TYPE=router make board/build
-        ls -la bin/router/DIMMER_MOES_STAR_RING_1G/
+        BOARD=DIMMER_MOES_STAR_RING_2G DEVICE_TYPE=router make board/build
+        ls -la bin/router/DIMMER_MOES_STAR_RING_1G/ bin/router/DIMMER_MOES_STAR_RING_2G/
 
     - name: Update Z2M converters
       run: |
@@ -59,5 +60,6 @@ jobs:
         name: dimmer-moes-star-ring-1g
         path: |
           bin/router/DIMMER_MOES_STAR_RING_1G
+          bin/router/DIMMER_MOES_STAR_RING_2G
           zigbee2mqtt/converters
           zigbee2mqtt/ota

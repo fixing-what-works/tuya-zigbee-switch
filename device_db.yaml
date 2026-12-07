@@ -6623,4 +6623,31 @@ DIMMER_MOES_STAR_RING_1G:
   status: in_progress
   info: Dimming by secondary MCU over UART. Reconfigure in Z2M after OTA from stock.
   threads: https://github.com/romasku/tuya-zigbee-switch/pull/558
+
+DIMMER_MOES_STAR_RING_2G:
+  human_name: Moes Star Ring 2-gang dimmer
+  category: switch
+  power: mains
+  neutral: required
+  output: triac
+  device_type: router
+  stock_model_name: TS0601
+  stock_manufacturer_name: _TZE204_zenj4lxv
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0601_dimmer_2
+  override_z2m_device: ZS-SR-EUD-2
+  tuya_module: ZT2S_real
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: zenj4lxv;Moes-SR-Dim2;Y9600;DM2;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47123
+  build: yes
+  status: in_progress
+  info: 2-gang dimming by secondary MCU over UART. Reconfigure in Z2M after OTA from stock.
+  threads: https://github.com/romasku/tuya-zigbee-switch/pull/558
   store: null
