@@ -55,18 +55,10 @@ typedef struct {
     uint8_t              has_held_report;
     uint32_t             held_report_value;
     uint32_t             last_written_value;
-
-    /* MCU ignores/drops DP 2 writes sent immediately after turning on from off,
-     * so defer the target level write briefly after a cold turn-on. */
-    uint32_t             deferred_level_due_ms;
-    uint8_t              deferred_level_pending;
-    uint8_t              deferred_level;
 } zigbee_dimmer_cluster;
 
 void dimmer_cluster_add_to_endpoint(zigbee_dimmer_cluster *cluster,
                                     hal_zigbee_endpoint *endpoint);
-
-void dimmer_cluster_poll(void);
 
 
 // Returns HAL_ZIGBEE_CMD_SKIPPED-equivalent behavior: no-op if this endpoint
