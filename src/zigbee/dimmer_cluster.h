@@ -55,6 +55,9 @@ typedef struct {
     uint8_t              has_held_report;
     uint32_t             held_report_value;
     uint32_t             last_written_value;
+    uint8_t              mcu_on;
+    uint8_t              cold_on_reapply;
+    uint8_t              level_retries;
 } zigbee_dimmer_cluster;
 
 void dimmer_cluster_add_to_endpoint(zigbee_dimmer_cluster *cluster,

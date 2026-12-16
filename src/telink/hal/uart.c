@@ -81,9 +81,10 @@ static void uart_dma_rx_callback(void) {
     }
 }
 
-static uint32_t g_tx_pin = MCU_UART_TX_PIN;
-static uint32_t g_rx_pin = MCU_UART_RX_PIN;
-static uint32_t g_baud   = MCU_UART_BAUDRATE;
+static uint32_t g_tx_pin      = MCU_UART_TX_PIN;
+static uint32_t g_rx_pin      = MCU_UART_RX_PIN;
+static uint32_t g_baud        = MCU_UART_BAUDRATE;
+static uint8_t  g_uart_inited = 0;
 
 static uint8_t uart_tx_pin_is_valid(uint32_t p) {
     return p == UART_TX_PA2 || p == UART_TX_PB1 || p == UART_TX_PC2 ||
@@ -136,15 +137,20 @@ void hal_uart_init(const hal_uart_config_t *cfg) {
 
     g_uart_rx_head = 0;
     g_uart_rx_tail = 0;
+    g_uart_inited  = 1;
 }
 
 void hal_uart_deinit(void) {
+    g_uart_inited = 0;
     uart_reset();
     g_uart_rx_head = 0;
     g_uart_rx_tail = 0;
 }
 
 uint16_t hal_uart_rx_available(void) {
+    if (g_uart_inited) {
+        drv_uart_exceptionProcess();
+    }
     return uart_ring_used();
 }
 

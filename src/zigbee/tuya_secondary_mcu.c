@@ -109,8 +109,9 @@ int tuya_secondary_mcu_send_reply(uint8_t cmd, uint16_t seq,
  * (a brightness write to a lit channel is answered only after the MCU's own
  * fade, ~1 s; the timeout lets the next write through meanwhile).
  */
-#define TX_QUEUE_LEN         8
-#define TX_ACK_TIMEOUT_MS    150
+#define TX_QUEUE_LEN               8
+#define TX_ACK_TIMEOUT_MS          150
+#define TX_VALUE_ACK_TIMEOUT_MS    1000
 
 typedef struct {
     uint8_t cmd;     /* TUYA_MCU_CMD_WRITE or a command we start */
@@ -134,9 +135,9 @@ static uint8_t tx_item_id(const tx_item_t *item) {
 
 static void tx_kick(void);
 
-static void tx_arm_timer(void) {
+static void tx_arm_timer(uint32_t timeout_ms) {
     hal_tasks_unschedule(&g_tx_timer);
-    hal_tasks_schedule(&g_tx_timer, TX_ACK_TIMEOUT_MS);
+    hal_tasks_schedule(&g_tx_timer, timeout_ms);
 }
 
 /* Ack timeout of the frame in flight, or the retry after a failed write. */
@@ -156,7 +157,11 @@ static int tx_send_now(const tx_item_t *item) {
     }
     g_tx_in_flight = *item;
     g_tx_busy      = 1;
-    tx_arm_timer();
+    uint32_t timeout_ms = (item->cmd == TUYA_MCU_CMD_WRITE &&
+                           item->dp_type == TUYA_DP_TYPE_VALUE)
+                          ? TX_VALUE_ACK_TIMEOUT_MS
+                          : TX_ACK_TIMEOUT_MS;
+    tx_arm_timer(timeout_ms);
     if (item->cmd == TUYA_MCU_CMD_WRITE && g_tx_callback != NULL) {
         g_tx_callback(item->dpid);
     }
@@ -171,7 +176,7 @@ static void tx_kick(void) {
         if (tx_send_now(&item) != 0) {
             /* The UART would not take it (the write already spun up to its
              * limit): retry the rest later, not again in this pass. */
-            tx_arm_timer();
+            tx_arm_timer(TX_ACK_TIMEOUT_MS);
             break;
         }
     }

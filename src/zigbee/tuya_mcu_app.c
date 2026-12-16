@@ -112,8 +112,6 @@ static void first_contact(uint8_t source) {
     }
     g_contact = source;
     tuya_dp_apply_inits();
-    uint8_t status = network_status();
-    tuya_secondary_mcu_queue_cmd(TUYA_MCU_CMD_NETWORK_STATUS, &status, 1);
     tuya_secondary_mcu_queue_cmd(TUYA_MCU_CMD_MCU_VERSION, NULL, 0);
 
     /* Dimmers keep min/max/switch type/power-on in the MCU: the dump is the
@@ -121,6 +119,9 @@ static void first_contact(uint8_t source) {
     if (dp_attrs_cnt > 0 || dimmer_clusters_cnt > 0) {
         dp_attr_query_all();
     }
+
+    uint8_t status = network_status();
+    tuya_secondary_mcu_queue_cmd(TUYA_MCU_CMD_NETWORK_STATUS, &status, 1);
 }
 
 static void first_contact_timer(void *arg) {

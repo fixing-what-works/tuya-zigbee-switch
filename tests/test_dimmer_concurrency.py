@@ -45,14 +45,11 @@ def test_wall_off_while_zigbee_level_write_waits_for_ack():
     proc, device = start()
     try:
         set_level(proc, device, 50)
-        # Zigbee: brightness 150 while on. "on" is acked at once, the level
-        # write waits (the MCU answers it only after the fade).
+        # Zigbee: brightness 150 while already on. No redundant DP_ON_L1 is sent;
+        # the level write waits for its ack (MCU answers only after the fade).
         device.call_zigbee_cmd(1, ZCL_CLUSTER_LEVEL_CONTROL,
                                ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF, bytes([150, 0, 0]))
         pump(proc)
-        first = dp_writes(take_tx(proc))
-        assert first == [(DP_ON_L1, 1)]
-        mcu_report(proc, bool_dp(DP_ON_L1, 1))           # ack of on -> level goes out
         assert dp_writes(take_tx(proc)) == [(DP_LEVEL_L1, zcl_to_tuya(150))]
         mcu_report(proc, bool_dp(DP_ON_L1, 0))           # wall switch: off
         assert onoff(device) == 0

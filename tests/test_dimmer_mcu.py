@@ -153,10 +153,10 @@ def set_level(proc: StubProc, device: Device, lvl: int) -> None:
     ack_writes(proc, device)
     device.step_time(SETTLE_MS)
     pump(proc)
-    # The first-contact frames (2 s after boot: version query, query-all) are
-    # still going out: no MCU here answers them, so let both acks time out
-    # before the test goes on.
-    for _ in range(2):
+    # The first-contact frames (2 s after boot: version query, query-all,
+    # network status) are still going out: no MCU here answers them, so let
+    # all three acks time out before the test goes on.
+    for _ in range(3):
         device.step_time(200)
         pump(proc)
         take_tx(proc)
@@ -863,5 +863,116 @@ def test_mcu_firmware_version_is_asked_and_shown():
         proc.exec(f"uart_rx {tuya_frame(TUYA_CMD_MCU_VERSION, bytes([0xFF]))}")
         pump(proc)
         assert device.read_zigbee_attr(1, 0x0000, ATTR_MCU_VERSION) == "3.3.15"
+    finally:
+        proc.stop()
+
+
+def test_2gang_value_write_waits_before_sending_second_channel():
+    """A brightness (VALUE) write holds the TX queue for 1000 ms while the MCU
+    fades, so a simultaneous second-channel ON is not blasted mid-fade."""
+    proc, device = start()
+    try:
+        device.call_zigbee_cmd(
+            1, ZCL_CLUSTER_LEVEL_CONTROL, ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF,
+            bytes([120, 0, 0]),
+        )
+        pump(proc)
+        assert dp_writes(take_tx(proc)) == [(DP_ON_L1, 1)]
+        mcu_report(proc, bool_dp(DP_ON_L1, 1))
+        assert dp_writes(take_tx(proc)) == [(DP_LEVEL_L1, zcl_to_tuya(120))]
+
+        device.call_zigbee_cmd(
+            2, ZCL_CLUSTER_LEVEL_CONTROL, ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF,
+            bytes([200, 0, 0]),
+        )
+        device.step_time(500)
+        pump(proc)
+        assert dp_writes(take_tx(proc)) == [], "L2 ON sent while L1 fade was still in flight"
+
+        mcu_report(proc, value_dp(DP_LEVEL_L1, zcl_to_tuya(120)))
+        assert dp_writes(take_tx(proc)) == [(DP_ON_L2, 1)]
+    finally:
+        proc.stop()
+
+
+def test_dropped_on_retried_on_next_turn_on_at():
+    """If the MCU dropped DP_ON_L2, mcu_on remains 0 so a subsequent
+    turn_on(brightness) retries DP_ON_L2 instead of only sending level."""
+    proc, device = start()
+    try:
+        device.call_zigbee_cmd(
+            2, ZCL_CLUSTER_LEVEL_CONTROL, ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF,
+            bytes([180, 0, 0]),
+        )
+        pump(proc)
+        assert dp_writes(take_tx(proc)) == [(DP_ON_L2, 1)]
+        # Never ack DP_ON_L2; let DP_ON_L2 and DP_LEVEL_L2 time out.
+        device.step_time(1500)
+        pump(proc)
+        take_tx(proc)
+
+        device.call_zigbee_cmd(
+            2, ZCL_CLUSTER_LEVEL_CONTROL, ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF,
+            bytes([180, 0, 0]),
+        )
+        pump(proc)
+        assert dp_writes(take_tx(proc)) == [(DP_ON_L2, 1)]
+    finally:
+        proc.stop()
+
+
+def test_cold_turn_on_retries_ignored_level_after_fade():
+    """MCU 3.0.10 wakes at its remembered level (1000) and ignores early DP2;
+    after the ~1.6 s cold holdoff, firmware re-applies the target level."""
+    proc, device = start()
+    try:
+        known_off(proc)
+        device.call_zigbee_cmd(
+            1, ZCL_CLUSTER_LEVEL_CONTROL, ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF,
+            bytes([50, 0, 0]),
+        )
+        pump(proc)
+        assert dp_writes(take_tx(proc)) == [(DP_ON_L1, 1)]
+        mcu_report(proc, bool_dp(DP_ON_L1, 1))
+        assert dp_writes(take_tx(proc)) == [(DP_LEVEL_L1, zcl_to_tuya(50))]
+        mcu_report(proc, value_dp(DP_LEVEL_L1, 1000))  # MCU reports old remembered level
+
+        device.step_time(1700)
+        pump(proc)
+        assert dp_writes(take_tx(proc)) == [(DP_LEVEL_L1, zcl_to_tuya(50))]
+    finally:
+        proc.stop()
+
+
+def test_unacked_level_reconciles_with_query_all():
+    """If the MCU stays completely silent on DP2 for both initial write and
+    retry, firmware queries all DPs (0x28) instead of keeping fake brightness."""
+    proc, device = start()
+    try:
+        known_off(proc)
+        # Drain first_contact commands (2 s) before starting this test.
+        device.step_time(3000)
+        pump(proc)
+        take_tx(proc)
+
+        device.call_zigbee_cmd(
+            1, ZCL_CLUSTER_LEVEL_CONTROL, ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF,
+            bytes([50, 0, 0]),
+        )
+        pump(proc)
+        assert dp_writes(take_tx(proc)) == [(DP_ON_L1, 1)]
+        mcu_report(proc, bool_dp(DP_ON_L1, 1))
+        assert dp_writes(take_tx(proc)) == [(DP_LEVEL_L1, zcl_to_tuya(50))]
+
+        # Cold holdoff (1600 ms) -> retry DP_LEVEL_L1
+        device.step_time(1700)
+        pump(proc)
+        assert dp_writes(take_tx(proc)) == [(DP_LEVEL_L1, zcl_to_tuya(50))]
+
+        # Normal holdoff (3000 ms) after silent retry -> query_all (0x28)
+        device.step_time(3200)
+        pump(proc)
+        cmds = [cmd for cmd, _ in parse_frames(take_tx(proc))]
+        assert TUYA_CMD_QUERY_ALL in cmds
     finally:
         proc.stop()
