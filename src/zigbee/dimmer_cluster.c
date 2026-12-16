@@ -142,9 +142,9 @@ static void dimmer_set_on(zigbee_dimmer_cluster *cluster, uint8_t on) {
  * a level we wrote. The MCU always fades (both the WiFi and Zigbee DMS16
  * variants); a fade takes about 1 s, 3 s leaves margin. On cold turn-on,
  * check slightly earlier so an ignored DP 2 can be re-applied past the fade. */
-#define DIMMER_FADE_HOLDOFF_MS     3000
-#define DIMMER_COLD_RETRY_MS       1600
-#define DIMMER_MAX_LEVEL_RETRIES   1
+#define DIMMER_FADE_HOLDOFF_MS      3000
+#define DIMMER_COLD_RETRY_MS        1600
+#define DIMMER_MAX_LEVEL_RETRIES    1
 
 static void dimmer_write_level(zigbee_dimmer_cluster *cluster, uint8_t level);
 static void dimmer_write_onoff(zigbee_dimmer_cluster *cluster, uint8_t on);
@@ -155,6 +155,7 @@ static void dimmer_cancel_holdoff(zigbee_dimmer_cluster *cluster) {
     cluster->level_holdoff   = 0;
     cluster->has_held_report = 0;
     hal_tasks_unschedule(&cluster->holdoff_task);
+    tuya_secondary_mcu_cancel_dp(cluster->level_dpid);
 }
 
 static void dimmer_start_holdoff(zigbee_dimmer_cluster *cluster) {

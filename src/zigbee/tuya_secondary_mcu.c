@@ -250,6 +250,20 @@ int tuya_secondary_mcu_write_dp(uint8_t dpid, uint8_t dp_type,
     return tx_enqueue(TUYA_MCU_CMD_WRITE, dpid, dp_type, value, value_len);
 }
 
+void tuya_secondary_mcu_cancel_dp(uint8_t dpid) {
+    for (uint8_t i = 0; i < g_txq_count; i++) {
+        tx_item_t *queued = &g_txq[(g_txq_head + i) % TX_QUEUE_LEN];
+        if (queued->cmd == TUYA_MCU_CMD_WRITE && queued->dpid == dpid) {
+            for (uint8_t j = i; j + 1 < g_txq_count; j++) {
+                g_txq[(g_txq_head + j) % TX_QUEUE_LEN] =
+                    g_txq[(g_txq_head + j + 1) % TX_QUEUE_LEN];
+            }
+            g_txq_count--;
+            return;
+        }
+    }
+}
+
 int tuya_secondary_mcu_queue_cmd(uint8_t cmd, const uint8_t *payload, uint16_t len) {
     return tx_enqueue(cmd, 0, 0, payload, len);
 }

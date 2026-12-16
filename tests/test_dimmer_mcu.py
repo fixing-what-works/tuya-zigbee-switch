@@ -895,19 +895,33 @@ def test_2gang_value_write_waits_before_sending_second_channel():
         proc.stop()
 
 
+def _drain_first_contact(proc: StubProc, device: Device) -> None:
+    device.step_time(2100)
+    pump(proc)
+    take_tx(proc)
+    for _ in range(3):
+        device.step_time(200)
+        pump(proc)
+        take_tx(proc)
+
+
 def test_dropped_on_retried_on_next_turn_on_at():
     """If the MCU dropped DP_ON_L2, mcu_on remains 0 so a subsequent
     turn_on(brightness) retries DP_ON_L2 instead of only sending level."""
     proc, device = start()
     try:
+        _drain_first_contact(proc, device)
         device.call_zigbee_cmd(
             2, ZCL_CLUSTER_LEVEL_CONTROL, ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF,
             bytes([180, 0, 0]),
         )
         pump(proc)
         assert dp_writes(take_tx(proc)) == [(DP_ON_L2, 1)]
-        # Never ack DP_ON_L2; let DP_ON_L2 and DP_LEVEL_L2 time out.
-        device.step_time(1500)
+        # Never ack DP_ON_L2; let DP_ON_L2 (150 ms) and DP_LEVEL_L2 (1000 ms) time out.
+        device.step_time(200)
+        pump(proc)
+        take_tx(proc)
+        device.step_time(1100)
         pump(proc)
         take_tx(proc)
 
@@ -950,10 +964,7 @@ def test_unacked_level_reconciles_with_query_all():
     proc, device = start()
     try:
         known_off(proc)
-        # Drain first_contact commands (2 s) before starting this test.
-        device.step_time(3000)
-        pump(proc)
-        take_tx(proc)
+        _drain_first_contact(proc, device)
 
         device.call_zigbee_cmd(
             1, ZCL_CLUSTER_LEVEL_CONTROL, ZCL_CMD_LEVEL_MOVE_TO_LEVEL_WITH_ON_OFF,
