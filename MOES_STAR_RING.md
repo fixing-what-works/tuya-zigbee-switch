@@ -15,7 +15,7 @@ Built on **[romasku/tuya-zigbee-switch](https://github.com/romasku/tuya-zigbee-s
 Compared to stock Tuya firmware, this custom firmware:
 
 - **Eliminates Zigbee mesh flooding** caused by stock Tuya reporting/traffic.
-- **Uses native Zigbee clusters** (`genOnOff`, `genLevelCtrl`, `on_level`, min/max level, power-on behavior) in Zigbee2MQTT / ZHA instead of proprietary Tuya DP converters.
+- **Uses native Zigbee clusters** (`genOnOff`, `genLevelCtrl`, min/max level, and mains power-loss recovery `power_on_behavior`) in Zigbee2MQTT / ZHA instead of proprietary Tuya DP converters.
 - **Adds reliability fixes for Telink + Tuya Secondary MCU `3.0.10`:**
   - Fixes a 268.4 s `hal_millis()` wraparound bug in `src/telink/hal/timer.c` and recovers stalled UART RX via `drv_uart_exceptionProcess()` polling (`src/telink/hal/uart.c`).
   - Adds a 1000 ms ACK timeout on `TUYA_DP_TYPE_VALUE` writes and cancels pending level writes when switched off locally (`src/zigbee/tuya_secondary_mcu.c`).
@@ -87,6 +87,7 @@ Restart Zigbee2MQTT so both external converters and the custom OTA index are loa
 3. **Closed-source secondary MCU (`3.0.10`) behavior**
    - The secondary dimming MCU is separate from the Telink ZT2S chip and cannot be flashed over Zigbee OTA.
    - Because MCU `3.0.10` can ignore immediate brightness writes right after a cold turn-on, this firmware waits and re-applies cold-on brightness writes after ~1600 ms. Rapid multi-step level bursts can still take ~1–2 s to settle.
+   - Because MCU `3.0.10` ignores brightness writes while OFF and always wakes up at its last remembered brightness first, instant flash-free `on_level` is not possible (fixed `on_level` values `1..254` are not verified on hardware; leaving `on_level` on `previous` / `255` is recommended).
    - If a unit's physical touch ring ever stops responding, cycling mains power at the breaker resets the secondary MCU.
 4. **Ring LED keeps flashing after OTA / join**
    Even with network status pushed on startup, the ring LED often keeps flashing after an OTA update or rejoin. A quick mains power cycle (at the breaker) clears the flashing LED.
