@@ -59,6 +59,10 @@ void tuya_secondary_mcu_poll(void);
 int tuya_secondary_mcu_write_dp(uint8_t dpid, uint8_t dp_type,
                                 const void *value, uint16_t value_len);
 
+/** Drop any pending queued write for the given DP (does not abort a frame
+ *  already in flight on the wire). */
+void tuya_secondary_mcu_cancel_dp(uint8_t dpid);
+
 /** Queue a command we start (e.g. TUYA_MCU_CMD_QUERY_ALL_DP). */
 int tuya_secondary_mcu_queue_cmd(uint8_t cmd, const uint8_t *payload, uint16_t len);
 

@@ -39,7 +39,8 @@ def test_a_dimmer_boards_own_settings_are_on_the_device():
 
 
 def test_other_boards_keep_their_settings_on_the_first_endpoint():
-    others = [d for d in definitions() if model_of(d) != "ZDMS16-2"]
+    dimmer_models = {"ZDMS16-2", "ZS-SR-EUD-1", "ZS-SR-EUD-2"}
+    others = [d for d in definitions() if model_of(d) not in dimmer_models]
     assert len(others) == 212
     for block in others:
         first = re.search(r'deviceEndpoints\(\{ endpoints: \{"(\w+)": 1,', block).group(1)

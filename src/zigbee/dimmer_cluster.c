@@ -1,6 +1,7 @@
 #include "zigbee/dimmer_cluster.h"
 #include "zigbee/cluster_common.h"
 #include "zigbee/consts.h"
+#include "zigbee/dp_attr.h"
 #include "zigbee/tuya_mcu_app.h"
 #include "zigbee/tuya_secondary_mcu.h"
 
@@ -139,32 +140,83 @@ static void dimmer_set_on(zigbee_dimmer_cluster *cluster, uint8_t on) {
 
 /* How long reports of the level DP are treated as the MCU's own fade towards
  * a level we wrote. The MCU always fades (both the WiFi and Zigbee DMS16
- * variants); a fade takes about 1 s, 3 s leaves margin. */
-#define DIMMER_FADE_HOLDOFF_MS    3000
+ * variants); a fade takes about 1 s, 3 s leaves margin. On cold turn-on,
+ * check slightly earlier so an ignored DP 2 can be re-applied past the fade. */
+#define DIMMER_FADE_HOLDOFF_MS      3000
+#define DIMMER_COLD_RETRY_MS        1600
+#define DIMMER_MAX_LEVEL_RETRIES    1
+
+static void dimmer_write_level(zigbee_dimmer_cluster *cluster, uint8_t level);
+static void dimmer_write_onoff(zigbee_dimmer_cluster *cluster, uint8_t on);
+
+static void dimmer_cancel_holdoff(zigbee_dimmer_cluster *cluster) {
+    cluster->cold_on_reapply = 0;
+    cluster->level_retries   = 0;
+    cluster->level_holdoff   = 0;
+    cluster->has_held_report = 0;
+    hal_tasks_unschedule(&cluster->holdoff_task);
+    tuya_secondary_mcu_cancel_dp(cluster->level_dpid);
+}
 
 static void dimmer_start_holdoff(zigbee_dimmer_cluster *cluster) {
+    uint32_t delay_ms = cluster->cold_on_reapply ? DIMMER_COLD_RETRY_MS
+                                                 : DIMMER_FADE_HOLDOFF_MS;
+
     cluster->level_holdoff   = 1;
     cluster->has_held_report = 0;
     hal_tasks_unschedule(&cluster->holdoff_task);
-    hal_tasks_schedule(&cluster->holdoff_task, DIMMER_FADE_HOLDOFF_MS);
+    hal_tasks_schedule(&cluster->holdoff_task, delay_ms);
 }
 
 static void dimmer_holdoff_done(void *arg) {
     zigbee_dimmer_cluster *cluster = (zigbee_dimmer_cluster *)arg;
 
     cluster->level_holdoff = 0;
-    if (!cluster->has_held_report)
+    if (cluster->move_active)
         return;
 
-    cluster->has_held_report = 0;
+    uint8_t was_cold = cluster->cold_on_reapply;
 
-    /* The fade has settled somewhere else than where we sent it (e.g. the MCU
-     * clamped to its own min/max, or the wall switch was used meanwhile):
-     * the MCU is the truth. */
-    if (cluster->held_report_value != cluster->last_written_value) {
-        cluster->level_value = cluster->held_report_value;
+    cluster->cold_on_reapply = 0;
+
+    if (cluster->has_held_report) {
+        cluster->has_held_report = 0;
+
+        if (cluster->held_report_value == cluster->last_written_value) {
+            cluster->level_retries = 0;
+            return;
+        }
+
+        if (was_cold && cluster->on &&
+            cluster->level_retries < DIMMER_MAX_LEVEL_RETRIES) {
+            cluster->level_retries++;
+            if (!cluster->mcu_on)
+                dimmer_write_onoff(cluster, 1);
+            dimmer_write_level(cluster, cluster->current_level);
+            return;
+        }
+
+        /* The fade has settled somewhere else than where we sent it (e.g. the
+         * MCU clamped to its own min/max, or the wall switch was used
+         * meanwhile): the MCU is the truth. */
+        cluster->level_retries = 0;
+        cluster->level_value   = cluster->held_report_value;
         dimmer_set_current_level(cluster,
                                  dimmer_value_to_level(cluster, cluster->held_report_value));
+        return;
+    }
+
+    if (cluster->on && cluster->level_retries < DIMMER_MAX_LEVEL_RETRIES) {
+        cluster->level_retries++;
+        if (!cluster->mcu_on)
+            dimmer_write_onoff(cluster, 1);
+        dimmer_write_level(cluster, cluster->current_level);
+        return;
+    }
+
+    cluster->level_retries = 0;
+    if (cluster->on) {
+        dp_attr_query_all();
     }
 }
 
@@ -198,7 +250,13 @@ static void dimmer_turn_on(zigbee_dimmer_cluster *cluster) {
 }
 
 static void dimmer_turn_on_at(zigbee_dimmer_cluster *cluster, uint8_t level) {
-    dimmer_turn_on(cluster);
+    uint8_t was_on = cluster->on && cluster->mcu_on;
+
+    cluster->level_retries   = 0;
+    cluster->cold_on_reapply = !was_on;
+    if (!was_on) {
+        dimmer_turn_on(cluster);
+    }
     dimmer_set_current_level(cluster, level);
     dimmer_write_level(cluster, level);
 }
@@ -216,6 +274,7 @@ static void dimmer_turn_on_default(zigbee_dimmer_cluster *cluster) {
 }
 
 static void dimmer_turn_off(zigbee_dimmer_cluster *cluster) {
+    dimmer_cancel_holdoff(cluster);
     dimmer_stop_move(cluster);
     dimmer_write_onoff(cluster, 0);
     dimmer_set_on(cluster, 0);
@@ -227,6 +286,8 @@ static void dimmer_change_level(zigbee_dimmer_cluster *cluster, uint8_t level) {
     if (!cluster->on)
         return;
 
+    cluster->level_retries   = 0;
+    cluster->cold_on_reapply = 0;
     dimmer_set_current_level(cluster, level);
     dimmer_write_level(cluster, level);
 }
@@ -425,8 +486,11 @@ static void dimmer_cluster_on_dp_report(uint8_t dpid, uint8_t dp_type,
             uint8_t switched_on = value[0] && cluster->state_known && !cluster->on &&
                                   !tuya_secondary_mcu_report_is_passive();
 
-            if (!value[0])
+            if (!value[0]) {
+                dimmer_cancel_holdoff(cluster);
                 dimmer_stop_move(cluster);
+            }
+            cluster->mcu_on = value[0] ? 1 : 0;
             dimmer_set_on(cluster, value[0]);
             cluster->state_known = 1;
 
@@ -434,6 +498,8 @@ static void dimmer_cluster_on_dp_report(uint8_t dpid, uint8_t dp_type,
              * network: the MCU is fading in to the level it remembers and
              * turns towards this one instead. */
             if (switched_on && dimmer_on_level_set(cluster)) {
+                cluster->level_retries   = 0;
+                cluster->cold_on_reapply = 1;
                 dimmer_set_current_level(cluster, cluster->on_level);
                 dimmer_write_level(cluster, cluster->on_level);
             }
@@ -511,6 +577,9 @@ void dimmer_cluster_add_to_endpoint(zigbee_dimmer_cluster *cluster,
     hal_tasks_init(&cluster->holdoff_task);
     cluster->level_holdoff   = 0;
     cluster->has_held_report = 0;
+    cluster->mcu_on          = 0;
+    cluster->cold_on_reapply = 0;
+    cluster->level_retries   = 0;
     cluster->mcu_min         = 0;
     cluster->mcu_max         = 0;
     cluster->level_value     = 0;
