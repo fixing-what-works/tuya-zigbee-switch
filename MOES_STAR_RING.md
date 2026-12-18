@@ -19,7 +19,7 @@ Compared to stock Tuya firmware, this custom firmware:
 - **Adds reliability fixes for Telink + Tuya Secondary MCU `3.0.10`:**
   - Fixes a 268.4 s `hal_millis()` wraparound bug in `src/telink/hal/timer.c` and recovers stalled UART RX via `drv_uart_exceptionProcess()` polling (`src/telink/hal/uart.c`).
   - Adds a 1000 ms ACK timeout on `TUYA_DP_TYPE_VALUE` writes and cancels pending level writes when switched off locally (`src/zigbee/tuya_secondary_mcu.c`).
-  - Reorders `first_contact()` (`0x0B` -> `0x28` -> `0x02`) so the status LED ring stops blinking immediately after join/reboot (`src/zigbee/tuya_mcu_app.c`).
+  - Reorders `first_contact()` (`0x0B` -> `0x28` -> `0x02`) to query MCU state and push network status on connect (`src/zigbee/tuya_mcu_app.c`).
   - Tracks MCU-confirmed ON state, re-applies cold-on brightness writes after ~1600 ms (past MCU `3.0.10`'s fade-in window), retries unacked level changes, and reconciles state via `dp_attr_query_all()` after holdoff (`src/zigbee/dimmer_cluster.c`).
 
 **Caveat:** This is dramatically more reliable than stock firmware and gives these dimmers a second life, though it cannot override hardware/firmware bugs inside the closed-source secondary triac MCU (`3.0.10`). See [Important Settings & Known Quirks](#important-settings--known-quirks) below.
@@ -64,7 +64,7 @@ Restart Zigbee2MQTT so both external converters and the custom OTA index are loa
 ### 4. Check & Flash One Switch at a Time
 1. Open the **OTA** tab in Zigbee2MQTT and click **Check for updates**.
 2. Start the update **on one dimmer at a time** — do not run concurrent OTA transfers on the same Zigbee coordinator.
-3. Wait for the OTA transfer and reboot to complete (the ring LED should settle solid after reboot).
+3. Wait for the OTA transfer and reboot to complete.
 4. If the switch does not automatically rejoin, enable **Permit join** in Z2M.
 5. Once online as `ZS-SR-EUD-1` / `ZS-SR-EUD-2`, click **Interview (`i`)** and **Reconfigure** in Z2M so endpoints and `genOnOff`/`genLevelCtrl` reporting bind cleanly.
 
@@ -88,6 +88,8 @@ Restart Zigbee2MQTT so both external converters and the custom OTA index are loa
    - The secondary dimming MCU is separate from the Telink ZT2S chip and cannot be flashed over Zigbee OTA.
    - Because MCU `3.0.10` can ignore immediate brightness writes right after a cold turn-on, this firmware waits and re-applies cold-on brightness writes after ~1600 ms. Rapid multi-step level bursts can still take ~1–2 s to settle.
    - If a unit's physical touch ring ever stops responding, cycling mains power at the breaker resets the secondary MCU.
+4. **Ring LED keeps flashing after OTA / join**
+   Even with network status pushed on startup, the ring LED often keeps flashing after an OTA update or rejoin. A quick mains power cycle (at the breaker) clears the flashing LED.
 
 ---
 
