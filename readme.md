@@ -1,12 +1,33 @@
+# Moes Star Ring 1G & 2G Dimmer Firmware (`_TZE204_hlx9tnzb` & `_TZE204_zenj4lxv`)
+
+Community fork of **[romasku/tuya-zigbee-switch](https://github.com/romasku/tuya-zigbee-switch)** + **[@patapovich's PR #558](https://github.com/romasku/tuya-zigbee-switch/pull/558)** bringing Moes Star Ring 1-gang and 2-gang Zigbee wall dimmers off chatty stock Tuya firmware with Telink / secondary MCU (`3.0.10`) reliability fixes and ready-to-use Zigbee2MQTT OTA images.
+
+> [!IMPORTANT]
+> - **Start here:** **[Full Flashing Guide, Converter Setup & Known Quirks (`MOES_STAR_RING.md`)](./MOES_STAR_RING.md)**
+> - **Prebuilt binaries:** **[Latest Release (`moes-star-ring-v1.1.3-1`)](https://github.com/fixing-what-works/tuya-zigbee-switch/releases/latest)**
+> - **Check your Zigbee Manufacturer ID first:** Only for **`_TZE204_hlx9tnzb`** (1G) and **`_TZE204_zenj4lxv`** (2G) (Telink `ZT2S` / `TLSR8258`, MCU `3.0.10`).
+
+### Supported Models & Quick Links
+
+| Model | Stock Zigbee ID | Custom Model | Custom `imageType` |
+| :--- | :--- | :--- | :--- |
+| Moes Star Ring 1-gang dimmer | `TS0601` / `_TZE204_hlx9tnzb` | `ZS-SR-EUD-1` (`Moes-SR-Dim1`) | `47122` |
+| Moes Star Ring 2-gang dimmer | `TS0601` / `_TZE204_zenj4lxv` | `ZS-SR-EUD-2` (`Moes-SR-Dim2`) | `47123` |
+
+- **Z2M OTA Index (Stock -> Custom / Updates):**
+  `https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/moes-star-ring/zigbee2mqtt/ota/index_moes_star_ring.json`
+- **Z2M External Converters:** [`tuya_with_ota.js`](https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/moes-star-ring/zigbee2mqtt/converters/tuya_with_ota.js) *(stock conversion only)* + [`switch_custom.js`](https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/moes-star-ring/zigbee2mqtt/converters/switch_custom.js)
+- **What's fixed beyond PR #558:** 268.4 s Telink `hal_millis()` wraparound, UART RX exception recovery, `TUYA_DP_TYPE_VALUE` ACK timeout + cancel-on-off, cold-on brightness reapply (~1.6 s) & post-holdoff state reconciliation.
+
+---
+
+<details>
+<summary><strong>Original Upstream README (romasku/tuya-zigbee-switch)</strong></summary>
+
 [![GitHub stars](https://img.shields.io/github/stars/romasku/tuya-zigbee-switch.svg?style=flat&label=Stars&color=yellow)](https://github.com/romasku/tuya-zigbee-switch/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/romasku/tuya-zigbee-switch.svg?label=Issues)](https://github.com/romasku/tuya-zigbee-switch/issues)
 [![StandWithUkraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://github.com/vshymanskyy/StandWithUkraine/blob/main/docs/README.md)
 [![Discord](https://img.shields.io/discord/1405486711412359278.svg?logo=discord&logoColor=white&label=Chat&color=blue)](https://discord.gg/4HAg2Fr565)
-
-> **Moes Star Ring 1G / 2G Dimmer Fork (`_TZE204_hlx9tnzb` & `_TZE204_zenj4lxv`)**
->
-> Looking for prebuilt OTA firmware, Zigbee2MQTT converters, and flashing instructions for Moes Star Ring dimmers (built on [romasku/tuya-zigbee-switch](https://github.com/romasku/tuya-zigbee-switch) + [PR #558](https://github.com/romasku/tuya-zigbee-switch/pull/558))?
-> See **[MOES_STAR_RING.md](./MOES_STAR_RING.md)** and the **[Latest Release](https://github.com/fixing-what-works/tuya-zigbee-switch/releases/latest)**.
 
 # 🔓 Custom firmware for Tuya Zigbee switches
 
@@ -96,3 +117,5 @@ Discuss, troubleshoot and follow the updates on Discord 🙂
    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=romasku/tuya-zigbee-switch&type=Date" />
  </picture>
 </a>
+
+</details>
