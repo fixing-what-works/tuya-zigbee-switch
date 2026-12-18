@@ -1,0 +1,97 @@
+# Moes Star Ring 1G & 2G Dimmer Firmware (`_TZE204_hlx9tnzb` & `_TZE204_zenj4lxv`)
+
+Custom Zigbee router firmware for **Moes Star Ring** 1-gang (`_TZE204_hlx9tnzb` / `ZS-SR-EUD-1`) and 2-gang (`_TZE204_zenj4lxv` / `ZS-SR-EUD-2`) wall dimmers built around the Telink **ZT2S (`TLSR8258`)** Zigbee module paired with the closed-source **Tuya secondary MCU (`3.0.10`)** (`SWQ-XH-03TB` PCB, 9600 baud UART on `B1`/`B7`).
+
+Built on **[romasku/tuya-zigbee-switch](https://github.com/romasku/tuya-zigbee-switch)** and **[@patapovich's PR #558](https://github.com/romasku/tuya-zigbee-switch/pull/558)** (`secondary-mcu-dimmer`).
+
+> **Warning — Check Your Zigbee Manufacturer ID First**
+>
+> Moes sells multiple hardware revisions under the same Star Ring product name. Confirm in Zigbee2MQTT (`About` / `Manufacturer`) that your switch reports **`_TZE204_hlx9tnzb`** (1-gang) or **`_TZE204_zenj4lxv`** (2-gang) before flashing. Flashing an incompatible device can soft-brick it (wired Telink SWS recovery required).
+
+---
+
+## Why Use This Firmware (Honest Expectations)
+
+Compared to stock Tuya firmware, this custom firmware:
+
+- **Eliminates Zigbee mesh flooding** caused by stock Tuya reporting/traffic.
+- **Uses native Zigbee clusters** (`genOnOff`, `genLevelCtrl`, `on_level`, min/max level, power-on behavior) in Zigbee2MQTT / ZHA instead of proprietary Tuya DP converters.
+- **Adds reliability fixes for Telink + Tuya Secondary MCU `3.0.10`:**
+  - Fixes a 268.4 s `hal_millis()` wraparound bug in `src/telink/hal/timer.c` and recovers stalled UART RX via `drv_uart_exceptionProcess()` polling (`src/telink/hal/uart.c`).
+  - Adds a 1000 ms ACK timeout on `TUYA_DP_TYPE_VALUE` writes and cancels pending level writes when switched off locally (`src/zigbee/tuya_secondary_mcu.c`).
+  - Reorders `first_contact()` (`0x0B` -> `0x28` -> `0x02`) so the status LED ring stops blinking immediately after join/reboot (`src/zigbee/tuya_mcu_app.c`).
+  - Tracks MCU-confirmed ON state, re-applies cold-on brightness writes after ~1600 ms (past MCU `3.0.10`'s fade-in window), retries unacked level changes, and reconciles state via `dp_attr_query_all()` after holdoff (`src/zigbee/dimmer_cluster.c`).
+
+**Caveat:** This is dramatically more reliable than stock firmware and gives these dimmers a second life, though it cannot override hardware/firmware bugs inside the closed-source secondary triac MCU (`3.0.10`). See [Important Settings & Known Quirks](#important-settings--known-quirks) below.
+
+---
+
+## Supported Models
+
+| Device | Stock Zigbee ID | Custom `zigbeeModel` | Exposed Model | Custom `imageType` | `device_config` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Moes Star Ring 1-gang dimmer | `TS0601` / `_TZE204_hlx9tnzb` | `Moes-SR-Dim1` | `ZS-SR-EUD-1` | `47122` (`0xB812`) | `hlx9tnzb;Moes-SR-Dim1;Y9600;DM1;M;` |
+| Moes Star Ring 2-gang dimmer | `TS0601` / `_TZE204_zenj4lxv` | `Moes-SR-Dim2` | `ZS-SR-EUD-2` | `47123` (`0xB813`) | `zenj4lxv;Moes-SR-Dim2;Y9600;DM2;M;` |
+
+Stock Tuya `manufacturerCode` / `imageType`: `4417` / `54179`.
+
+---
+
+## Flashing via Zigbee2MQTT OTA (Stock Tuya -> Custom)
+
+> **Back up / note:** Flashing custom firmware overwrites the factory Telink image. Restoring factory firmware requires a wired dump/flash via SWS (see [docs/flashing/telink.md](./docs/flashing/telink.md)).
+
+### 1. Add External Converters
+Ensure external converters are enabled in Zigbee2MQTT, and place both files into Z2M's `external_converters` directory (or add them via the Z2M UI):
+
+- **[`tuya_with_ota.js`](https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/moes-star-ring/zigbee2mqtt/converters/tuya_with_ota.js)** — exposes OTA on the stock Tuya `TS0601_dimmer_1_gang_1` / `TS0601_dimmer_2` devices *(only needed while converting from stock Tuya)*.
+- **[`switch_custom.js`](https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/moes-star-ring/zigbee2mqtt/converters/switch_custom.js)** — supports the converted `Moes-SR-Dim1` (`ZS-SR-EUD-1`) and `Moes-SR-Dim2` (`ZS-SR-EUD-2`) firmware.
+
+*(If you are running Zigbee2MQTT v1.x, use the `zigbee2mqtt/converters_v1/` variants instead.)*
+
+### 2. Set the OTA Index Override in Z2M UI
+In the Zigbee2MQTT web UI go to **Settings -> OTA updates -> OTA index override file name** and set:
+
+```text
+https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/moes-star-ring/zigbee2mqtt/ota/index_moes_star_ring.json
+```
+
+> **Tip:** Set this in the Z2M UI rather than editing `configuration.yaml` while Z2M is running (Z2M overwrites runtime changes to `configuration.yaml` on shutdown/restart).
+
+### 3. Restart Zigbee2MQTT
+Restart Zigbee2MQTT so both external converters and the custom OTA index are loaded.
+
+### 4. Check & Flash One Switch at a Time
+1. Open the **OTA** tab in Zigbee2MQTT and click **Check for updates**.
+2. Start the update **on one dimmer at a time** — do not run concurrent OTA transfers on the same Zigbee coordinator.
+3. Wait for the OTA transfer and reboot to complete (the ring LED should settle solid after reboot).
+4. If the switch does not automatically rejoin, enable **Permit join** in Z2M.
+5. Once online as `ZS-SR-EUD-1` / `ZS-SR-EUD-2`, click **Interview (`i`)** and **Reconfigure** in Z2M so endpoints and `genOnOff`/`genLevelCtrl` reporting bind cleanly.
+
+### Force Re-flashing / Updating Existing Custom Firmware / Wired Recovery
+- **Force re-flash (custom -> custom):** Temporarily point Z2M's OTA index override to:
+  ```text
+  https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/moes-star-ring/zigbee2mqtt/ota/index_moes_star_ring-FORCE.json
+  ```
+- **Wired Telink flashing / recovery:** Download the `.bin` image for your model from the **[GitHub Releases](https://github.com/fixing-what-works/tuya-zigbee-switch/releases/latest)** and follow [docs/flashing/telink.md](./docs/flashing/telink.md).
+- **Cleanup after migration:** Once all dimmers are converted, you can remove `tuya_with_ota.js` and clear the custom OTA index override if you want to return to stock Z2M OTA behavior (keep `switch_custom.js` installed).
+
+---
+
+## Important Settings & Known Quirks
+
+1. **Leave Z2M `Transition` blank**
+   In Z2M device settings/exposes, leaving `Transition` blank lets Z2M send `genOnOff.on` (which honors `on_level`). Setting `Transition` to `0` or `1` makes Z2M send `moveToLevelWithOnOff(last_level)` instead, which bypasses `on_level`.
+2. **Keep `switch_type` set to `toggle` (`0`)**
+   On these Moes dimmers, Tuya DP 4 controls `light_type` (`0=LED`, `1=incandescent`, `2=halogen`) rather than an external mechanical switch type. Leave `switch_type` on `toggle`.
+3. **Closed-source secondary MCU (`3.0.10`) behavior**
+   - The secondary dimming MCU is separate from the Telink ZT2S chip and cannot be flashed over Zigbee OTA.
+   - Because MCU `3.0.10` can ignore immediate brightness writes right after a cold turn-on, this firmware waits and re-applies cold-on brightness writes after ~1600 ms. Rapid multi-step level bursts can still take ~1–2 s to settle.
+   - If a unit's physical touch ring ever stops responding, cycling mains power at the breaker resets the secondary MCU.
+
+---
+
+## Credits
+
+- Upstream firmware framework: **[romasku/tuya-zigbee-switch](https://github.com/romasku/tuya-zigbee-switch)**
+- Secondary Tuya MCU dimmer support: **[@patapovich — PR #558](https://github.com/romasku/tuya-zigbee-switch/pull/558)**

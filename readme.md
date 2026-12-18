@@ -3,6 +3,11 @@
 [![StandWithUkraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://github.com/vshymanskyy/StandWithUkraine/blob/main/docs/README.md)
 [![Discord](https://img.shields.io/discord/1405486711412359278.svg?logo=discord&logoColor=white&label=Chat&color=blue)](https://discord.gg/4HAg2Fr565)
 
+> **Moes Star Ring 1G / 2G Dimmer Fork (`_TZE204_hlx9tnzb` & `_TZE204_zenj4lxv`)**
+>
+> Looking for prebuilt OTA firmware, Zigbee2MQTT converters, and flashing instructions for Moes Star Ring dimmers (built on [romasku/tuya-zigbee-switch](https://github.com/romasku/tuya-zigbee-switch) + [PR #558](https://github.com/romasku/tuya-zigbee-switch/pull/558))?
+> See **[MOES_STAR_RING.md](./MOES_STAR_RING.md)** and the **[Latest Release](https://github.com/fixing-what-works/tuya-zigbee-switch/releases/latest)**.
+
 # 🔓 Custom firmware for Tuya Zigbee switches
 
 Feature-rich custom firmware for Telink/Silabs Zigbee switches, modules, sockets
