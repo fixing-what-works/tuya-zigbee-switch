@@ -56,6 +56,9 @@ In the Zigbee2MQTT web UI go to **Settings -> OTA updates -> OTA index override 
 https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/moes-star-ring/zigbee2mqtt/ota/index_moes_star_ring.json
 ```
 
+> **Also running regular `romasku/tuya-zigbee-switch` router switches?** Use the auto-merged router index instead to receive OTA updates for both upstream router switches and these Moes dimmers from one URL:
+> `https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/ota-merged/index_router_merged.json`
+
 > **Tip:** Set this in the Z2M UI rather than editing `configuration.yaml` while Z2M is running (Z2M overwrites runtime changes to `configuration.yaml` on shutdown/restart).
 
 ### 3. Restart Zigbee2MQTT

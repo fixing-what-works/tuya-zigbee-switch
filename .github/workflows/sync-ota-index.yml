@@ -1,0 +1,112 @@
+name: Sync Merged OTA Index
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly on Mondays at 04:17 UTC
+    - cron: '17 4 * * 1'
+  push:
+    branches:
+      - moes-star-ring
+    paths:
+      - 'zigbee2mqtt/ota/index_moes_star_ring.json'
+      - 'zigbee2mqtt/ota/index_moes_star_ring-FORCE.json'
+      - '.github/workflows/sync-ota-index.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout moes-star-ring
+        uses: actions/checkout@v4
+        with:
+          ref: moes-star-ring
+
+      - name: Fetch upstream router indexes and merge
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import urllib.request
+
+          UPSTREAM_BASE = "https://raw.githubusercontent.com/romasku/tuya-zigbee-switch/refs/heads/main/zigbee2mqtt/ota"
+          PAIRS = [
+              ("index_router.json", "zigbee2mqtt/ota/index_moes_star_ring.json", "index_router_merged.json"),
+              ("index_router-FORCE.json", "zigbee2mqtt/ota/index_moes_star_ring-FORCE.json", "index_router_merged-FORCE.json"),
+          ]
+
+          out_dir = pathlib.Path("/tmp/ota-merged")
+          out_dir.mkdir(parents=True, exist_ok=True)
+
+          for upstream_name, fork_rel, out_name in PAIRS:
+              req = urllib.request.Request(
+                  f"{UPSTREAM_BASE}/{upstream_name}",
+                  headers={"User-Agent": "fixing-what-works-ota-sync"},
+              )
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  upstream = json.loads(resp.read().decode("utf-8"))
+
+              fork = json.loads(pathlib.Path(fork_rel).read_text(encoding="utf-8"))
+              if not isinstance(upstream, list) or len(upstream) < 10:
+                  raise RuntimeError(f"Unexpected upstream {upstream_name} entry count: {len(upstream)}")
+              if not isinstance(fork, list) or len(fork) < 1:
+                  raise RuntimeError(f"Unexpected fork {fork_rel} entry count: {len(fork)}")
+
+              fork_manufs = set()
+              for entry in fork:
+                  for m in entry.get("manufacturerName", []):
+                      fork_manufs.add(m)
+
+              filtered_upstream = [
+                  e for e in upstream
+                  if not (set(e.get("manufacturerName", [])) & fork_manufs)
+              ]
+              merged = fork + filtered_upstream
+              (out_dir / out_name).write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
+              print(f"{out_name}: {len(fork)} fork + {len(filtered_upstream)} upstream = {len(merged)} total")
+
+          (out_dir / "README.md").write_text(
+              "# Auto-Merged Zigbee2MQTT OTA Index (Router)\n\n"
+              "This branch is automatically updated by GitHub Actions from `moes-star-ring`.\n\n"
+              "It merges:\n"
+              "- **Moes Star Ring 1G/2G dimmers** from [`moes-star-ring`](https://github.com/fixing-what-works/tuya-zigbee-switch/blob/moes-star-ring/MOES_STAR_RING.md)\n"
+              "- **All other router switches** from upstream [`romasku/tuya-zigbee-switch`](https://github.com/romasku/tuya-zigbee-switch) (`index_router.json`)\n\n"
+              "### Zigbee2MQTT OTA Index URLs\n"
+              "- Standard (recommended): `https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/ota-merged/index_router_merged.json`\n"
+              "- Force re-flash: `https://raw.githubusercontent.com/fixing-what-works/tuya-zigbee-switch/ota-merged/index_router_merged-FORCE.json`\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Publish to ota-merged branch if changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          WORK="/tmp/ota-repo"
+          rm -rf "$WORK"
+          if git ls-remote --exit-code --heads "$REPO_URL" ota-merged >/dev/null 2>&1; then
+            git clone --depth 1 --branch ota-merged "$REPO_URL" "$WORK"
+          else
+            mkdir -p "$WORK"
+            git -C "$WORK" init -b ota-merged
+            git -C "$WORK" remote add origin "$REPO_URL"
+          fi
+
+          cp /tmp/ota-merged/index_router_merged.json "$WORK/"
+          cp /tmp/ota-merged/index_router_merged-FORCE.json "$WORK/"
+          cp /tmp/ota-merged/README.md "$WORK/"
+
+          git -C "$WORK" add index_router_merged.json index_router_merged-FORCE.json README.md
+          if git -C "$WORK" diff --cached --quiet; then
+            echo "No OTA index changes — skipping commit."
+            exit 0
+          fi
+
+          git -C "$WORK" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Sync merged router OTA index ($(date -u +%Y-%m-%d))"
+          git -C "$WORK" push -u origin ota-merged
