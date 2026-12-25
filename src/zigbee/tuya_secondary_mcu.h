@@ -63,6 +63,9 @@ int tuya_secondary_mcu_write_dp(uint8_t dpid, uint8_t dp_type,
  *  already in flight on the wire). */
 void tuya_secondary_mcu_cancel_dp(uint8_t dpid);
 
+/** True if a write for the given DP is currently in flight or queued. */
+uint8_t tuya_secondary_mcu_dp_pending(uint8_t dpid);
+
 /** Queue a command we start (e.g. TUYA_MCU_CMD_QUERY_ALL_DP). */
 int tuya_secondary_mcu_queue_cmd(uint8_t cmd, const uint8_t *payload, uint16_t len);
 

@@ -264,6 +264,20 @@ void tuya_secondary_mcu_cancel_dp(uint8_t dpid) {
     }
 }
 
+uint8_t tuya_secondary_mcu_dp_pending(uint8_t dpid) {
+    if (g_tx_busy && g_tx_in_flight.cmd == TUYA_MCU_CMD_WRITE &&
+        g_tx_in_flight.dpid == dpid) {
+        return 1;
+    }
+    for (uint8_t i = 0; i < g_txq_count; i++) {
+        tx_item_t *queued = &g_txq[(g_txq_head + i) % TX_QUEUE_LEN];
+        if (queued->cmd == TUYA_MCU_CMD_WRITE && queued->dpid == dpid) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int tuya_secondary_mcu_queue_cmd(uint8_t cmd, const uint8_t *payload, uint16_t len) {
     return tx_enqueue(cmd, 0, 0, payload, len);
 }

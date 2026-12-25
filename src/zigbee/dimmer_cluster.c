@@ -150,10 +150,11 @@ static void dimmer_write_level(zigbee_dimmer_cluster *cluster, uint8_t level);
 static void dimmer_write_onoff(zigbee_dimmer_cluster *cluster, uint8_t on);
 
 static void dimmer_cancel_holdoff(zigbee_dimmer_cluster *cluster) {
-    cluster->cold_on_reapply = 0;
-    cluster->level_retries   = 0;
-    cluster->level_holdoff   = 0;
-    cluster->has_held_report = 0;
+    cluster->cold_on_reapply  = 0;
+    cluster->level_stale_risk = 0;
+    cluster->level_retries    = 0;
+    cluster->level_holdoff    = 0;
+    cluster->has_held_report  = 0;
     hal_tasks_unschedule(&cluster->holdoff_task);
     tuya_secondary_mcu_cancel_dp(cluster->level_dpid);
 }
@@ -175,7 +176,10 @@ static void dimmer_holdoff_done(void *arg) {
     if (cluster->move_active)
         return;
 
-    cluster->cold_on_reapply = 0;
+    uint8_t should_retry = cluster->cold_on_reapply || cluster->level_stale_risk;
+
+    cluster->cold_on_reapply  = 0;
+    cluster->level_stale_risk = 0;
 
     if (cluster->has_held_report) {
         cluster->has_held_report = 0;
@@ -185,7 +189,7 @@ static void dimmer_holdoff_done(void *arg) {
             return;
         }
 
-        if (cluster->on &&
+        if (should_retry && cluster->on &&
             cluster->level_retries < DIMMER_MAX_LEVEL_RETRIES) {
             cluster->level_retries++;
             if (!cluster->mcu_on)
@@ -221,6 +225,9 @@ static void dimmer_holdoff_done(void *arg) {
 static void dimmer_write_level(zigbee_dimmer_cluster *cluster, uint8_t level) {
     uint32_t value = dimmer_level_to_value(cluster, level);
 
+    if (tuya_secondary_mcu_dp_pending(cluster->level_dpid)) {
+        cluster->level_stale_risk = 1;
+    }
     dimmer_write_tuya_value(cluster->level_dpid, value);
     cluster->last_written_value = value;
     cluster->level_value        = value;
@@ -575,9 +582,10 @@ void dimmer_cluster_add_to_endpoint(zigbee_dimmer_cluster *cluster,
     hal_tasks_init(&cluster->holdoff_task);
     cluster->level_holdoff   = 0;
     cluster->has_held_report = 0;
-    cluster->mcu_on          = 0;
-    cluster->cold_on_reapply = 0;
-    cluster->level_retries   = 0;
+    cluster->mcu_on           = 0;
+    cluster->cold_on_reapply  = 0;
+    cluster->level_stale_risk = 0;
+    cluster->level_retries    = 0;
     cluster->mcu_min         = 0;
     cluster->mcu_max         = 0;
     cluster->level_value     = 0;

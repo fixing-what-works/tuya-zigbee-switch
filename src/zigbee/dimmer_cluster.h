@@ -57,6 +57,7 @@ typedef struct {
     uint32_t             last_written_value;
     uint8_t              mcu_on;
     uint8_t              cold_on_reapply;
+    uint8_t              level_stale_risk;
     uint8_t              level_retries;
 } zigbee_dimmer_cluster;
 
