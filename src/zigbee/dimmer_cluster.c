@@ -175,8 +175,6 @@ static void dimmer_holdoff_done(void *arg) {
     if (cluster->move_active)
         return;
 
-    uint8_t was_cold = cluster->cold_on_reapply;
-
     cluster->cold_on_reapply = 0;
 
     if (cluster->has_held_report) {
@@ -187,7 +185,7 @@ static void dimmer_holdoff_done(void *arg) {
             return;
         }
 
-        if (was_cold && cluster->on &&
+        if (cluster->on &&
             cluster->level_retries < DIMMER_MAX_LEVEL_RETRIES) {
             cluster->level_retries++;
             if (!cluster->mcu_on)
