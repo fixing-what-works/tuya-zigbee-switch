@@ -1,12 +1,12 @@
 [
   {
-    "fileName": "moes-star-ring-1g-tlc_switch-1.1.3-9a395601.zigbee",
-    "fileVersion": 285421571,
-    "fileSize": 196514,
-    "url": "https://github.com/fixing-what-works/tuya-zigbee-switch/releases/download/moes-star-ring-v1.1.3-1/moes-star-ring-1g-tlc_switch-1.1.3-9a395601.zigbee",
+    "fileName": "moes-star-ring-1g-tlc_switch-1.1.4-68353177.zigbee",
+    "fileVersion": 285487116,
+    "fileSize": 196658,
+    "url": "https://github.com/fixing-what-works/tuya-zigbee-switch/releases/download/moes-star-ring-v1.1.4-1/moes-star-ring-1g-tlc_switch-1.1.4-68353177.zigbee",
     "imageType": 47122,
     "manufacturerCode": 4417,
-    "sha512": "1f298be0236c00edcd78a658f480671779edaba97a04c18437a26f9ddffe3741ca65cdb73b0be1fbf9440057d52966385387f4ad2118bb31792464cff70ba19e",
+    "sha512": "f56880eb471ec21a621e6ab95dbaad8bf9e491097af57975d223c9ea28f6a49b1d1b43de0e18819d1dcb6ca7b606af6e54f97c1ab10c884434f9315b6932d4ad",
     "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "manufacturerName": [
       "_TZE204_hlx9tnzb",
@@ -14,13 +14,13 @@
     ]
   },
   {
-    "fileName": "moes-star-ring-1g-tlc_switch-1.1.3-9a395601-from_tuya.zigbee",
+    "fileName": "moes-star-ring-1g-tlc_switch-1.1.4-68353177-from_tuya.zigbee",
     "fileVersion": 4294967295,
-    "fileSize": 196514,
-    "url": "https://github.com/fixing-what-works/tuya-zigbee-switch/releases/download/moes-star-ring-v1.1.3-1/moes-star-ring-1g-tlc_switch-1.1.3-9a395601-from_tuya.zigbee",
+    "fileSize": 196658,
+    "url": "https://github.com/fixing-what-works/tuya-zigbee-switch/releases/download/moes-star-ring-v1.1.4-1/moes-star-ring-1g-tlc_switch-1.1.4-68353177-from_tuya.zigbee",
     "imageType": 54179,
     "manufacturerCode": 4417,
-    "sha512": "a45a121de48f009d42e59f2fbcfa2e717af1a7bc3972bf540ab9808b6ec706132e88973b5437cce28ca6eb52751f715467394e3046ba92978209dd02beb2faba",
+    "sha512": "9974a252ce7a84f2b70e7dff1287f9ab2fd43ad332b7df4818d93b78713f0735a3f4cce6eb4a265d0012446b162818fb642c540e3df97071d44f49edcf9c7cf1",
     "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "manufacturerName": [
       "_TZE204_hlx9tnzb",
@@ -28,13 +28,13 @@
     ]
   },
   {
-    "fileName": "moes-star-ring-2g-tlc_switch-1.1.3-9a395601.zigbee",
-    "fileVersion": 285421571,
-    "fileSize": 196514,
-    "url": "https://github.com/fixing-what-works/tuya-zigbee-switch/releases/download/moes-star-ring-v1.1.3-1/moes-star-ring-2g-tlc_switch-1.1.3-9a395601.zigbee",
+    "fileName": "moes-star-ring-2g-tlc_switch-1.1.4-68353177.zigbee",
+    "fileVersion": 285487116,
+    "fileSize": 196658,
+    "url": "https://github.com/fixing-what-works/tuya-zigbee-switch/releases/download/moes-star-ring-v1.1.4-1/moes-star-ring-2g-tlc_switch-1.1.4-68353177.zigbee",
     "imageType": 47123,
     "manufacturerCode": 4417,
-    "sha512": "85f27534061576b2b49e81a3bfaf1391c022d15652b2c7a3a6f71409137ada517d682e4a497ee44406c170577763564783349bead348e885f4aa761d7b449d98",
+    "sha512": "a07e50b8bb1499408a61bea487dad66ffecf234be2558324f83c4720a32da5af7d235c2d17c12d07feda87da6236a7560e3a1c183b7261de911a3d9ef0436e89",
     "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "manufacturerName": [
       "_TZE204_zenj4lxv",
@@ -42,13 +42,13 @@
     ]
   },
   {
-    "fileName": "moes-star-ring-2g-tlc_switch-1.1.3-9a395601-from_tuya.zigbee",
+    "fileName": "moes-star-ring-2g-tlc_switch-1.1.4-68353177-from_tuya.zigbee",
     "fileVersion": 4294967295,
-    "fileSize": 196514,
-    "url": "https://github.com/fixing-what-works/tuya-zigbee-switch/releases/download/moes-star-ring-v1.1.3-1/moes-star-ring-2g-tlc_switch-1.1.3-9a395601-from_tuya.zigbee",
+    "fileSize": 196658,
+    "url": "https://github.com/fixing-what-works/tuya-zigbee-switch/releases/download/moes-star-ring-v1.1.4-1/moes-star-ring-2g-tlc_switch-1.1.4-68353177-from_tuya.zigbee",
     "imageType": 54179,
     "manufacturerCode": 4417,
-    "sha512": "2cb75a741160b623d29f0c4ca3e720e606622d204bac2d484c66d669c2e2f8889053729ccc7d5b1ce0402a3b8ccef27e0947f0d5808e637d628cc49b85761651",
+    "sha512": "21167c760b74258a16a57e3af6e6a4674c0b499ccf3155b5117a58134cb469bebd96296977ed33f58685f747e6d05e967fd5b1452e89071d58f1de361ac2ddc2",
     "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "manufacturerName": [
       "_TZE204_zenj4lxv",
