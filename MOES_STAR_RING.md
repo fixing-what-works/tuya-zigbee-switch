@@ -99,6 +99,8 @@ Restart Zigbee2MQTT so both external converters and the custom OTA index are loa
    - If a unit's physical touch ring ever stops responding, cycling mains power at the breaker resets the secondary MCU.
 4. **Ring LED keeps flashing after OTA / join**
    Even with network status pushed on startup, the ring LED often keeps flashing after an OTA update or rejoin. A quick mains power cycle (at the breaker) clears the flashing LED.
+5. **Re-pairing / Zigbee rejoin sequence**
+   The upstream `romasku/tuya-zigbee-switch` 10-press rejoin sequence does **not** work on these dimmers because the touch buttons are handled by the secondary Tuya MCU (`3.0.10`), not directly by the Telink chip. Use the original Moes/Tuya sequence instead: **press any button 5 times, then press and hold on the 6th press** until the LED flashes to enter pairing mode.
 
 ### Recommended Automation Patterns (Home Assistant / Node-RED)
 
