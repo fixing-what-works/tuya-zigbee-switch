@@ -580,17 +580,17 @@ void dimmer_cluster_add_to_endpoint(zigbee_dimmer_cluster *cluster,
     cluster->holdoff_task.handler = dimmer_holdoff_done;
     cluster->holdoff_task.arg     = cluster;
     hal_tasks_init(&cluster->holdoff_task);
-    cluster->level_holdoff   = 0;
-    cluster->has_held_report = 0;
+    cluster->level_holdoff    = 0;
+    cluster->has_held_report  = 0;
     cluster->mcu_on           = 0;
     cluster->cold_on_reapply  = 0;
     cluster->level_stale_risk = 0;
     cluster->level_retries    = 0;
-    cluster->mcu_min         = 0;
-    cluster->mcu_max         = 0;
-    cluster->level_value     = 0;
-    cluster->on_level        = 0xFF;
-    cluster->state_known     = 0;
+    cluster->mcu_min          = 0;
+    cluster->mcu_max          = 0;
+    cluster->level_value      = 0;
+    cluster->on_level         = 0xFF;
+    cluster->state_known      = 0;
 
     SETUP_ATTR(0, ZCL_ATTR_ONOFF, ZCL_DATA_TYPE_BOOLEAN, ATTR_READONLY, cluster->on);
     SETUP_ATTR(1, ZCL_ATTR_START_UP_ONOFF, ZCL_DATA_TYPE_ENUM8, ATTR_WRITABLE,
